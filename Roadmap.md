@@ -1,4 +1,4 @@
-Current Status:  
+Current Status: version 0.03  
 [Milestone 3](#milestone-3-scene--effects): Grass & editor brush (WIP).
 
 
@@ -48,6 +48,7 @@ Done. (To be improved).
  * Editable world: add simple presets with skybox etc.
  * Detect resource change and update in editor. (i.e. shader compiling)
  * Probably a cell shading shader with demo
+ * immigrate to **Modern C++** (at least **C++11**, **C++17** preferred, probably need a single version bump for it)
  * Trivial & misc improvements:
    * Camera auto moving (while focused on object)
    * Editor grids? 
