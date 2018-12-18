@@ -4,27 +4,28 @@ This is the wiki for programmers. **User Wiki** (Engine editor) is here: [https:
 
 Table of Contents  
 
-* [Memory management overview](#1-Memory-management-overview)
-* [Framework overview](#2-Framework-overview)
-* [Tasks overview](#3-Tasks-overview)
-* [Data binding overview](#4-Data-binding-overview)
-* [Graphics subsystem overview](#5-Graphics-subsystem-overview)
-* [Try Your own plugin](#6-Try-Your-own-plugin)
+* [Memory management overview](#Memory-management-overview)
+* [Foundation overview](#Foundation-overview)
+* [Framework overview](#Framework-overview)
+* [Tasks overview](#Tasks-overview)
+* [Data binding overview](#Data-binding-overview)
+* [Graphics subsystem overview](#Graphics-subsystem-overview)
+* [Try Your own plugin](#Try-Your-own-plugin)
 
 
-# 1. Memory management overview #
+# Memory management overview #
 
 ## Memory pools 
-In blade, **IPool** is abstract interface and its implementations are not always actual pools. Blade have multiple strategies of pools, based on object's lifetime.
+In blade, **IPool** is abstract interface and its implementations are not always actual pools. Blade have multiple strategies of pools, based on object's lifetime. The main purpose is too **maximize allocation speed & minimize memory fragmentation**. 
 
-##### FixedSize  
+#### FixedSize  
 The commonly used "pooling" tech for fixed sized objects. Use 
 ```cpp
 PoolFactory::getSingleton().createInstance(BTString("FixedSize")); //or BLADE_FACTORY_CREATE(IPool, BTString("FixedSize"))
 ```
 to create fixed sized pools. the BLADE_FACTORY_CREATE is recommended since it will trace memory leaks of factory object creation.  
 
-##### Incremental
+#### Incremental
 The pool with fast speed allocation. Equivalent to the **stack-based frame allocator** in popular game engines. Used for mainly 2 type of life-time: 
  * temporary objects: freed right away in scope.  
  * static objects: never be freed (until app exit).  
@@ -38,7 +39,7 @@ to create a custom incremental pool.
 
 Usually it is not needed to create a custom one, but access the global ones is enough. Use **Memory::getTemporaryPool()** to get the global temporary incremental pool, and use **Memory::getStaticPool()** to get the global static incremental pool.
 
-##### Resource/Misc
+#### Resource/Misc
 This type of pool is implemented by using **[DL-Malloc](http://g.oswego.edu/dl/html/malloc.html)**. It's used for more complicated cases, i.e. large object that are not suitable for fixed sized pooling.
 Use
 ```cpp
@@ -50,13 +51,13 @@ PoolFactory::getSingleton().createInstance("Misc"); //or BLADE_FACTORY_CREATE(IP
 ```
 to create a custom one. Or use **Memory::getResourcePool()** to access the global one. Each resource intense module using it's own created resource pool is recommended.
 
-##### Pool manager
+#### Pool manager
 
 Holds registry for custom-created pool objects. Currently not in use.
 
 
-## Base classes 
-Base classes are used to simplify codes. To use the required strategy of pooling, simply inherit from a base object.   
+## Base memory classes 
+Base memory classes with custom operator new/delete are used to simplify codes. To use the required strategy of pooling, simply inherit from a base object.   
 
 note: Careful when using those base classes: they are not template classes but unique classes (Actually Blade previously uses Allocatable&lt;T&gt;) and may cause undesired size for objects. i.e. under some circumstances **EBO**(Empty Object Optimization) will fail due to C++ spec.
 ```cpp
@@ -65,30 +66,32 @@ class DualQuaternion : public Allocatable { Quaternion q1; Quaternion q2;};
 static_assert(sizeof(Dualternion) == 32, "unexpected size"); 
 //the above assertion will fail, because DualQuaternion contains 3 Allcatable subobjects, 2 of them are overlapped,
 //and C++ spec guarantee the subjects "have different address", that makes extra memory to avoid address overlapping.
+//Usually it's not a problem unless compact data is needed to gain cache performance,
+//or make sure an explicit size when used to serialization.
 ```
 
-##### Allocatable
+#### Allocatable
 a base class that utilize the **Fixed Size pools**. Different sized objects are allocated in different fixed sized pools.  
 
-##### TempAllocatable
+#### TempAllocatable
 a base class that utilize the global temporary pool (**Incremental**).  
 
-##### StaticAllocatable
+#### StaticAllocatable
 a base class that utilize the global static pool (**Incremental**).  
 
-##### ResourceAllocatable
+#### ResourceAllocatable
 a base class that utilize the global resource pool(**Resource/Misc**).  
 
 ## Containers
 Blade has **std::allocator** compatible utility to customize std containers. Like the base classes above, different types of containers are defined to easily use the pooling strategy.
 
-##### Common containers
+#### Common containers
 _Vector/List/Map/Set_, etc. Use fixed-sized pooling to allocate elements.
 
-##### Temp containers
+#### Temp containers
 _TempVector/TempList/TempMap/TempSet_ etc. Use the global temporary pool to allocate elements. Usually used in local/function scope.
 
-##### Static containers
+#### Static containers
 _StaticVector/StaticList/StaticMap/StaticSet_ etc. Use the global static pool to allocate elements. Usually used inside a global/static object, i.e. application global database/table/config.  
 
 Note: vector may have reallocation. Careful on using **StaticVector**, if you use it without pre-allocation(**reserve/resize**), reallocation may happen, and previously allocated memory may not actually freed (based on Incremental pool's behavior) and will be wasted.  
@@ -96,7 +99,7 @@ So use reserve/resize for StaticVector is almost mandatory. if the size is hard 
 
 ## Loop containers / Frame containers
 First of all, loop containers are temporary containers. They will auto clear at the beginning/end of each app-main-loop iteration.  
-Frame containers are almost the same except the will clear on each rendering, since multiple rendering(frames) may happen during a single loop, especially in editor with multiple rendering-window/view-port.
+Frame containers are almost the same except they will clear on each rendering, since multiple rendering(frames) may happen during a single loop, especially in editor with multiple rendering-window/view-port.
 
 ## Allocation functions
 BLADE_RES_ALLOC/BLADE_RES_ALIGN_ALLOC: use the global resource pool to allocate memory.
@@ -105,19 +108,102 @@ BLADE_STATIC_ALLOC/BLADE_STATIC_ALIGN_ALLOC: use the global static pool to alloc
 
 ## Restrictions & Recommendations
 
-Memory allocated with BLADE_TMP_ALLOC/BLADE_STATIC_ALLOC **should be freed manually**. Theoretically they can be auto freed (like a stack-based frame allocator in popular game engines). But Blade choose to explicit free memories in respect of C style allocations/de-allocations. Besides it will be more safe if you change BLADE_TMP_ALLOC to other functions that do need explicit free.
+Memory allocated with BLADE_TMP_ALLOC/BLADE_STATIC_ALLOC **should be freed manually**. Theoretically they can be auto freed (like a stack-based frame allocator in popular game engines). But Blade choose to explicit free memories in respect of C style allocations/de-allocations. Besides it will be more safe if you change BLADE_TMP_ALLOC to other functions that do need explicit free (you don't need to remember to add free function when changing it).
 
 Use of BLADE_TMP_ALLOC is not recommended, use TempVector&lt;T&gt; instead. BLADE_TMP_ALLOC need to free by BLADE_TMP_FREE, while TempVector<> will auto perform cleaning up by its nature.  
 
-# 2. Framework overview #
+# Foundation overview #  
 
-## Subsystems & devices
+Technical notice on foundation libraries.
+
+## Static data initialization order
+
+In Windows (previously Android too), all modules are built into DLL/so, so that each module have initialization routine on loading, to perform static data initialization. Thus the init order is controlled by DLL loading order.
+the StaticDataInit.cc defines objects to control static object init order in foundation.
+
+Some init function are used for static linking(i.e. currently Android, iOS in the future), 
+  * intializeFoundation();
+  * initializeFramework();
+  * initializeAppFramework();
+  * initializeGameLibrary();  
+
+Those function are not necessary for DLL/so builds (yet if removed, their content need to move to global scope), but to get max compatibility, they are always used.  
+
+When static linking is used, objects in foundation library are not guaranteed to init before other module, so some compiler tricks are used, i.e. __attribute__((init_priority(101)))  
+
+static Lock objects can be used without order restriction, just use StaticLock to avoid init order dependency. it'll perform default-init. They will be set to 0 (unlock state). example:
+```cpp
+extern Lock thelock;
+class A
+{
+    A() { thelock.lock(); ... }
+};
+static A a; //use lock object defined in other compilation unit:
+            //there's no guarantee that object 'a' is initialized after object 'thelock',
+            //when 'thelock' is initialized after 'a', 'thelock' will set its states to initial states(unlocked)
+            //and that will overwrite the lock states. Anyways, it's UB when use thelock before its ctor.
+            //to avoid this, use StaticLock instead. StaticLock's ctor will do nothing like it is default-initialized.
+```
+
+
+## Handle
+In computer programming, a handle is generally a reference to a resource. It can be a pointer(like Windows' HANDLE), a pointer to a pointer, or an integer number to the resource table. In Blade it is a simplified shared_ptr.
+
+## Factory
+Factories in Blade are abstract factory, yet they have no abstract Factory interface or client implementation, it just wrapper the interface and implementation with an internal **FactoryUtil::Creator**, so that it is simplified and you don't need to implement a factory class.  
+Note: since factories are templates, they need to be DLL-exported before using it, or there'll be multiple instantiates and that won't work.
+
+## Interface singleton
+Interface singletons are singleton wrappers that utilize factory creation, so factory of the interface must be DLL-exported too. However DLL-export of factory can be skipped(or not linked in) if InterfaceSingelton&lt;T&gt;::getInterface() is used.   
+There're maybe more than one implementations for a interface singleton, so strictly speaking, interface singletons are not "singleton"s any more. use 
+```cpp
+InterfaceSingleton<T>::interchange()
+```
+to change default implementation, or
+```cpp
+InterfaceSingelton<T>::getOtherSingleton();
+```
+ to get other implementation.
+use
+```cpp
+InterfaceSingelton<T>::getInterface()
+```
+to get the interface without linking dependency to the implementation module (the module that DLL-exports the factory).
+
+## File Device & Stream
+About devices: see [Subsystems & devices](#subsystems--devices).  
+**IFileDevice** is an abstraction of media, it maybe native file system, or memory data(**MemoryStream**), or a package, or network data transfer, etc.  
+the default implementation, created using BLADE_FACTORY_CREATE(IFileDevice, IFileDevice::DEFAULT_FILE_TYPE), is native file system.  
+the files in file device can be listed or searched, and then opened to be read or written (if it is not read only) using **IStream** interface.  
+
+# Framework overview #
+
+## Managers  
+
+#### Resource Manager  
+Perform resources loading/unloading.  
+Support resource schemes (like URI) that can be remapped to different media locations (disk, package etc.).  
+
+#### Event Manager
+Events can be registered and dispatched.  
+Event handlers can be added to a registered event.  
+
+#### Environment Manager  
+Environment variables can be registered, changed, read.  
+
+#### Task Manager  
+Tasks can be added and executed.  
+
+#### Hotkey Manager  
+App-defined hot keys can be added. When a hotkey (normal key with combination with ALT/CTRL/SHIFT etc) is triggered, the corresponding command will be executed, and the normal key press will be skipped/consumed.  
+
+## Subsystems & devices  
 
 **ISubsystem** is an abstraction in a macro level. i.e. an application(especially a game) may contains: graphics, sound, physics, AI, network, etc.  
 
-**IDevice** is an abstraction for platform related APIs, i.e. I/O, Rendering, Sound, etc. It is not a map to physical hardwares.  
+**IDevice** is an abstraction for platform related APIs, i.e. disk I/O, Rendering, Sound, etc. It is not a map to physical hardware.  
 
-A subsystem have one device or multiple or none, based on implementation. Device implementations can use a 3rd party SDK, i.e. physics device using havok/newton/physx, a sound device using fmod, etc.  
+A subsystem have one device or multiple, or none, based on implementation. Device implementations can use a 3rd party SDK, i.e. physics device using havok/newton/physx, a sound device using fmod, etc.  
 
 All device implementations are located in project BladeDevice, one exception is DefaultFileDevice(created with **IFileDevice::DEFAULT_FILE_TYPE** by factory) which is at BladeBase, with the purpose of easily using native I/O functions with minimal dependency, without additional dependency on BladeDevice.  
 
@@ -125,11 +211,12 @@ All device implementations are located in project BladeDevice, one exception is 
 It's just a simple ECS (entity component system), with components named as elements.  
 A subsystem may have multiple elements or none, based on implementation.  
 
-Stage & Scenes
-Scenes are stages from subsystems' perspective.  You can consider it as a specialized "stage" entity with scene components.
+## Stage & Scenes
+Stage is a generic concept in games.  
+Scenes are stages from subsystems' perspective. i.e. a stage can have a graphics scene, physics scene, etc.  You can consider them as a specialized "stage entity" with "scene components".
 
 ## Resources & Factories
-Each element of entity may have its own resource, and may be loaded on different condition.
+Each elements of single entity may have its own resource, and may be loaded on different condition.
 Subsystems/plugins should register their own resource & serializer(loader) to the resource factory, using RegisterFactory or NameRegisterFacotry. i.e. 
 ```cpp
 NameRegisterFactory(TextureResource, IResource, TextureResource::TEXTURE_RESOURCE_TYPE);
@@ -139,7 +226,7 @@ IResourceManager::getSingleton().registerFileExtension( TextureResource::TEXTURE
 ```   
 will register a texture resource and a serializer to the factory, and assign 2 extension to the texture resource type. The Resource Manager will create/load resources using the resource factory.
 
-# 3. Tasks overview #
+# Tasks overview #
 Blade uses tasks to execute specific work. A subsystem may have one or more specific type of task. i.e. graphics system have a graphics task which do the rendering job.
   
 All task are executed in parallel, in **random** native threads **on each loop**. i.e. if one task is executed in thread A in loop 1, then it maybe in thread B in loop 2.  
@@ -149,53 +236,53 @@ After all tasks are executed, there'll be a sync point and then all tasks are up
 
 ## Parallel states (to be improved & completed)
 
-Parallel states are multiple buffered data holding by elements. i.e. graphics elements have position to render, and physics elements have simulated position too, there's a priority to decide which should use.  After each tasks run, elements of different subsystem may have different data, and tasks update will sync those data.
+Parallel states are **multiple buffered data** holding by elements. i.e. graphics elements have position to render, and physics elements have simulated position too, there's a priority to decide which should use.  After each tasks run, elements of different subsystem may have different data, and **tasks update** will sync those data.
 
-##### Parallel state set
+#### Parallel state set
 Each element has one parallel state set. Parallel state set is a collection of parallel states with name map. The mapped name is a semantic shared among all elements. i.e. CommonState::POSITION is the position of an object, by using the same name, different states are linked & synced. Custom names can be defined and used for custom purpose.
 
-##### Parallel state group
+#### Parallel state group
 Parallel states are grouped and so that later sync is more easy. Parallel states (of different elements) with the same name are grouped together, in one same group. Enity holds a set of parallel state groups, one group for each name.  
 
-##### Parallel state queue
+#### Parallel state queue
 Parallel state queues are used for sync parallel states, after tasks running, parallel states may change, if they are changed, they will put themselves into a queue, for later sync (during task update). Generally one subsystem have one queue, and parallel states of all elements within the subsystem are put into it and synced in linear order.  
 
 illustration chart: parallel state set, group, and queue  
 ![Parallel state illustration chart](https://raw.githubusercontent.com/crazii/blade/master/Document/parallel_state_chart.gif)
 
-# 4. Data binding overview #
-TOD:  
+# Data binding overview #
+TODO:  
 
-# 5. Graphics subsystem overview #  
+# Graphics subsystem overview #  
 Graphics system are mainly divided to two sections: 
  * 3d space
  * rendering pipeline
 
 The 2 sections are connected by **Camera** object, which is a object in space and is used for rendering.
-Note: Objects in spaces doesn't use scene graph (scene nodes), sub divided spaces may be node based hierarchy. There is one **Geometry System** which uses node hierarchy: Nodes are used for dynamic geometries.
+Note: Objects in spaces doesn't use scene graph (scene nodes), sub divided spaces may be node based hierarchy. There is **Geometry System** which uses node hierarchy: Nodes are used for dynamic geometries.
 
 ## 3D spaces  
-##### Space
-**ISpace** is an abstraction for subspace dividing & bounding hierarchy.  
-##### Space coordinator
+#### Space
+**ISpace** is an abstraction for subspace dividing & bounding hierarchy. It is used for culling & 3D queries, i.e. picking.     
+#### Space coordinator
 **ISpaceCoordinator** has 2 uses:   
  * Managing & Connecting sub spaces (i.e. portal)  
  * Trigger re-positioning: move spaces & objects for large worlds (to solve floating point coordinates precision issue).  
 
 Currently blade has one implementation of spaces: **Quadtree space**, Octree spaces may be added later.  
 
-##### Space content  
+#### Space content  
 3d objects that are located in spaces. i.e. lights, cameras, models, terrains etc.  
 Space contents contains one or more **IRenderable** that can be fill into render pipeline. A content can be a renderable itself: Graphics system only defines the interface, implement it whatever you want.  
 
-##### Space Mask  
+#### Space Mask  
 Space mask is used for loading optimization. When a scene is initially created offline, static objects will be put into the right tight bounding sub-spaces by bounding box intersection. Once that is done, bounding box intersection is not needed by later loading operation, unless it is moved in editor. Thus **an unique id of the tightly enclosing sub space** is recorded to the object as space mask, so that it will be used to fast locate the right sub-space (sub bounding in hierarchy).  
 
-## Rendreing pipeline  
+## Rendering pipeline  
 TODO:  
 
 
-# 6. Try Your own plugin #  
+# Try Your own plugin #  
 
 What you need to do (take **BladeModelPlugin.cc**, **ModelPlugin::install()** as example):  
   * an element definition to be added to entity (for a graphics plugin, space content & renderables are needed too)   
@@ -237,4 +324,4 @@ To use your plugin, in the app code (example in **Demo.cc**, class **AnimDemoSta
      stage->loadEntitySync(entity, &desc);
     ```  
 
-P.S. the stage have a paging system that can auto streaming element resources for you. Different type of element can be configured in different streaming atom area size(granularity), and range.
+P.S. the stage have a paging system that can auto streaming element resources for you. Different types of element can be configured in different streaming atom area size(granularity), and range.
