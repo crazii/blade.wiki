@@ -303,8 +303,27 @@ What you need to do (take **BladeModelPlugin.cc**, **ModelPlugin::install()** as
      IResourceManager::getSingleton().registerFileExtension( ModelConsts::MODEL_RESOURCE_TYPE, BTString("blm") );
     ```  
 
+   * add plugin support list & dependency:
+   ```cpp
+	//////////////////////////////////////////////////////////////////////////
+	void				ModelPlugin::getSupportList(TStringParam& supportList) const
+	{
+		supportList.push_back( BTString("GraphicsModel") );
+	}
+
+	//////////////////////////////////////////////////////////////////////////
+	void				ModelPlugin::getDependency(TStringParam& dependencyList) const
+	{
+		bool bDependency = IEnvironmentManager::getSingleton().getVariable( ConstDef::EnvString::WORKING_MODE) != BTString("tool");
+		if( bDependency )
+			dependencyList.push_back(BTString("GraphicsService"));
+	}
+   ```
+
 And the plugin is almost done.  
-To use your plugin, in the app code (example in **Demo.cc**, class **AnimDemoState**):  
+To use your plugin, add your plugin to Bin/Config_Editor/plugins.cfg.
+
+In the app code (example in **Demo.cc**, class **AnimDemoState**):  
   * create model element that earlier registered by plugin  
     ```cpp
     HELEMENT element = graphicsScene->createGraphicsElement(BTString(BLANG_MODEL_ELEMENT));
