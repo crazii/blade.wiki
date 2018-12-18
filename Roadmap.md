@@ -25,7 +25,7 @@ Done. (To be improved).
  * Terrain & editing (done in Milestone 1, need high-quality variation with Tri-planar-mapping and custom atlas layout)
  * Object placement in scene. (done)
  * Tree brush for massive placement. (done)
- * CSM shadow map (done)
+ * CSM shadow map (done. need optimization, i.e. shader codes, SM buffer caching etc.)
  * Post Effects
     * HBAO (done)
     * HDR (done)
