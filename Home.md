@@ -1,5 +1,7 @@
 Welcome to the blade wiki!
 
+This is the wiki for programmers. **User Wiki** (Engine editor) is here: [https://github.com/crazii/blade/wiki/Editor-Wiki](https://github.com/crazii/blade/wiki/Editor-Wiki)
+
 Table of Contents  
 
 * [Memory management overview](#1-Memory-management-overview)
