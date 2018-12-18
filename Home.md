@@ -25,7 +25,7 @@ PoolFactory::getSingleton().createInstance(BTString("FixedSize")); //or BLADE_FA
 to create fixed sized pools. the BLADE_FACTORY_CREATE is recommended since it will trace memory leaks of factory object creation.  
 
 ##### Incremental
-The fast speed allocation. Used for mainly 2 type of life-time: 
+The fast speed allocation. Equivalent to the **stack-based frame allocator** in popular game engines.Used for mainly 2 type of life-time: 
  * temporary objects: freed right away in scope.  
  * static objects: never be freed (until app exit).  
  
