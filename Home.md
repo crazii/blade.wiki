@@ -18,18 +18,18 @@ Table of Contents
 In blade, **IPool** is abstract interface and its implementations are not always actual pools. Blade have multiple strategies of pools, based on object's lifetime.
 
 ##### FixedSize  
-The commonly used "pool" tech for fixed sized objects. Use 
+The commonly used "pooling" tech for fixed sized objects. Use 
 ```cpp
 PoolFactory::getSingleton().createInstance(BTString("FixedSize")); //or BLADE_FACTORY_CREATE(IPool, BTString("FixedSize"))
 ```
 to create fixed sized pools. the BLADE_FACTORY_CREATE is recommended since it will trace memory leaks of factory object creation.  
 
 ##### Incremental
-The fast speed allocation. Equivalent to the **stack-based frame allocator** in popular game engines.Used for mainly 2 type of life-time: 
+The pool with fast speed allocation. Equivalent to the **stack-based frame allocator** in popular game engines. Used for mainly 2 type of life-time: 
  * temporary objects: freed right away in scope.  
  * static objects: never be freed (until app exit).  
  
-The implementation is pretty simple & fast: allocated blocks are never re-used.  
+The implementation is pretty simple & fast: allocated blocks are never re-used (that what 'incremental' means).  
 Use
 ```cpp
 PoolFactory::getSingleton().createInstance("Incremental"); //or BLADE_FACTORY_CREATE(IPool, BTString("Incremental"))
@@ -57,6 +57,15 @@ Holds registry for custom-created pool objects. Currently not in use.
 
 ## Base classes 
 Base classes are used to simplify codes. To use the required strategy of pooling, simply inherit from a base object.   
+
+note: Careful when using those base classes: they are not template classes but unique classes (Actually Blade previously uses Allocatable&lt;T&gt;) and may cause undesired size for objects. i.e. under some circumstances **EBO**(Empty Object Optimization) will fail due to C++ spec.
+```cpp
+class Quaternion : public Allocatable{};
+class DualQuaternion : public Allocatable { Quaternion q1; Quaternion q2;};
+static_assert(sizeof(Dualternion) == 32, "unexpected size"); 
+//the above assertion will fail, because DualQuaternion contains 3 Allcatable subobjects, 2 of them are overlapped,
+//and C++ spec guarantee the subjects "have different address", that makes extra memory to avoid address overlapping.
+```
 
 ##### Allocatable
 a base class that utilize the **Fixed Size pools**. Different sized objects are allocated in different fixed sized pools.  
@@ -98,7 +107,7 @@ BLADE_STATIC_ALLOC/BLADE_STATIC_ALIGN_ALLOC: use the global static pool to alloc
 
 Memory allocated with BLADE_TMP_ALLOC/BLADE_STATIC_ALLOC **should be freed manually**. Theoretically they can be auto freed (like a stack-based frame allocator in popular game engines). But Blade choose to explicit free memories in respect of C style allocations/de-allocations. Besides it will be more safe if you change BLADE_TMP_ALLOC to other functions that do need explicit free.
 
-Use of BLADE_TMP_ALLOC is not recommended, use TempVector<T> instead. BLADE_TMP_ALLOC need to free by BLADE_TMP_FREE, while TempVector<> will auto perform cleaning up by its nature.  
+Use of BLADE_TMP_ALLOC is not recommended, use TempVector&lt;T&gt; instead. BLADE_TMP_ALLOC need to free by BLADE_TMP_FREE, while TempVector<> will auto perform cleaning up by its nature.  
 
 # 2. Framework overview #
 
