@@ -142,7 +142,8 @@ will register a texture resource and a serializer to the factory, and assign 2 e
 # 3. Tasks overview #
 Blade uses tasks to execute specific work. A subsystem may have one or more specific type of task. i.e. graphics system have a graphics task which do the rendering job.
   
-All task are executed in parallel, in **random** native threads. The task type has **task affinity** which allow one task to bound to a fixed thread.  Tasks with the same type are queued in the same thread and executed in linear order.
+All task are executed in parallel, in **random** native threads **on each loop**. i.e. if one task is executed in thread A in loop 1, then it maybe in thread B in loop 2.  
+The task type has **task affinity** which allow one task to bound to a fixed thread (not recommended to use it).  Tasks with the same type are queued in the same thread and executed in linear order.
 
 After all tasks are executed, there'll be a sync point and then all tasks are updated in parallel.  
 
