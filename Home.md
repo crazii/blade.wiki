@@ -336,11 +336,11 @@ After all tasks are executed, there'll be a sync point and then all tasks are up
 The global variable GLOBAL_TASK_STATE records the current state of task execution.  
 
  * TS_MAIN_SYNC  
-    On each loop start, all tasks are pending, only main thread is working
+    On each loop start, all tasks are pending, only main thread is working.
  * TS_ASYNC_RUN  
-    Tasks are running
+    Tasks are running.
  * TS_ASYNC_UPDATE  
-    Tasks are updating, parallel states sync here
+    Tasks are updating, parallel states sync here.
 
 Illustration chart: tasks on each main loop  
 ![Task illustration chart](https://raw.githubusercontent.com/crazii/blade/master/Document/task_chart.png)
