@@ -1,6 +1,11 @@
 Welcome to the blade wiki!
 
-This is the wiki for programmers. **User Wiki** (Engine editor) is here: [https://github.com/crazii/blade/wiki/Editor-Wiki](https://github.com/crazii/blade/wiki/Editor-Wiki)
+This is the wiki for programmers. **User Wiki** (Engine editor) is here: [https://github.com/crazii/blade/wiki/Editor-Wiki](https://github.com/crazii/blade/wiki/Editor-Wiki)  
+  
+The Blade engine is inspired by this article:
+[Designing the Framework of a Parallel Game Engine (Intel)](https://software.intel.com/sites/default/files/Designing_a_Parallel_Game_Engine.pdf)  
+This article may help your understanding the architecture of the engine, although parts of it are not designed as the article says.
+
 
 Table of Contents  
 
@@ -233,6 +238,19 @@ All task are executed in parallel, in **random** native threads **on each loop**
 The task type has **task affinity** which allow one task to bound to a fixed thread (not recommended to use it).  Tasks with the same type are queued in the same thread and executed in linear order.
 
 After all tasks are executed, there'll be a sync point and then all tasks are updated in parallel.  
+
+## Task States
+The global variable GLOBAL_TASK_STATE records the current state of task execution.  
+
+ * TS_MAIN_SYNC  
+    On each loop start, all tasks are pending, only main thread is working
+ * TS_ASYNC_RUN  
+    Tasks are running
+ * TS_ASYNC_UPDATE  
+    Tasks are updating, parallel states sync here
+
+Illustration chart: tasks on each main loop  
+![Task illustration chart](https://raw.githubusercontent.com/crazii/blade/master/Document/task_chart.png)
 
 ## Parallel states (to be improved & completed)
 
