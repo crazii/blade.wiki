@@ -26,7 +26,7 @@ In blade, **IPool** is abstract interface and its implementations are not always
 #### FixedSize  
 The commonly used "pooling" tech for fixed sized objects. Use 
 ```cpp
-PoolFactory::getSingleton().createInstance(BTString("FixedSize")); //or BLADE_FACTORY_CREATE(IPool, BTString("FixedSize"))
+BLADE_FACTORY_CREATE(IPool, BTString("FixedSize")); //or PoolFactory::getSingleton().createInstance(BTString("FixedSize"));
 ```
 to create fixed sized pools.  
 
