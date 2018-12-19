@@ -160,7 +160,8 @@ Note: since factories are templates, they need to be DLL-exported before using i
 
 ## Interface singleton
 Interface singletons are singleton wrappers that utilize factory creation, so factory of the interface must be DLL-exported too. However DLL-export of factory can be skipped(or not linked in) if InterfaceSingelton&lt;T&gt;::getInterface() is used.   
-There're maybe more than one implementations for a interface singleton, so strictly speaking, interface singletons are not "singleton"s any more. use 
+There're maybe more than one implementations for a interface singleton, so strictly speaking, interface singletons are not "singleton"s any more. You can consider it a "global pointer" that can point to different singleton implementations.
+use 
 ```cpp
 InterfaceSingleton<T>::interchange()
 ```
