@@ -38,7 +38,7 @@ The pool with fast speed allocation. Equivalent to the **stack-based frame alloc
 The implementation is pretty simple & fast: allocated blocks are never re-used (that what 'incremental' means).  
 Use
 ```cpp
-PoolFactory::getSingleton().createInstance("Incremental"); //or BLADE_FACTORY_CREATE(IPool, BTString("Incremental"))
+BLADE_FACTORY_CREATE(IPool, BTString("Incremental")) // or PoolFactory::getSingleton().createInstance(BTString("Incremental"));
 ```
 to create a custom incremental pool.  
 
@@ -48,11 +48,11 @@ Usually it is not needed to create a custom one, but access the global ones is e
 This type of pool is implemented by using **[DL-Malloc](http://g.oswego.edu/dl/html/malloc.html)**. It's used for more complicated cases, i.e. large object that are not suitable for fixed sized pooling.
 Use
 ```cpp
-PoolFactory::getSingleton().createInstance("Resource"); //or BLADE_FACTORY_CREATE(IPool, BTString("Resource"))
+BLADE_FACTORY_CREATE(IPool, BTString("Resource")); //or PoolFactory::getSingleton().createInstance(BTString("Resource"));
 ```
 or
 ```cpp
-PoolFactory::getSingleton().createInstance("Misc"); //or BLADE_FACTORY_CREATE(IPool, BTString("Misc"))
+BLADE_FACTORY_CREATE(IPool, BTString("Misc")); //or PoolFactory::getSingleton().createInstance(BTString("Misc"));
 ```
 to create a custom one. Or use **Memory::getResourcePool()** to access the global one. Each resource intense module using it's own created resource pool is recommended.
 
@@ -69,9 +69,11 @@ note: Careful when using those base classes: they are not template classes but u
 class Quaternion : public Allocatable{};
 class DualQuaternion : public Allocatable { Quaternion q1; Quaternion q2;};
 static_assert(sizeof(Dualternion) == 32, "unexpected size"); 
-//the above assertion will fail, because DualQuaternion contains 3 Allcatable subobjects, 2 of them are overlapped,
+//the above assertion will fail, because DualQuaternion contains 3 Allcatable subobjects,
+// 2 of them are overlapped,
 //and C++ spec guarantee the subjects "have different address", that makes extra memory to avoid address overlapping.
 //Usually it's not a problem unless compact data is needed to gain cache performance,
+//or those data may be in uniform/constant buffer or passed to rendering API as shader constants,
 //or make sure an explicit size when used to serialization.
 ```
 
