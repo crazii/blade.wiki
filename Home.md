@@ -28,7 +28,7 @@ The commonly used "pooling" tech for fixed sized objects. Use
 ```cpp
 PoolFactory::getSingleton().createInstance(BTString("FixedSize")); //or BLADE_FACTORY_CREATE(IPool, BTString("FixedSize"))
 ```
-to create fixed sized pools. the BLADE_FACTORY_CREATE is recommended since it will trace memory leaks of factory object creation.  
+to create fixed sized pools.  
 
 #### Incremental
 The pool with fast speed allocation. Equivalent to the **stack-based frame allocator** in popular game engines. Used for mainly 2 type of life-time: 
@@ -156,11 +156,37 @@ In computer programming, a handle is generally a reference to a resource. It can
 
 ## Factory
 Factories in Blade are abstract factory, yet they have no abstract Factory interface or client implementation, it just wrapper the interface and implementation with an internal **FactoryUtil::Creator**, so that it is simplified and you don't need to implement a factory class.  
-Note: since factories are templates, they need to be DLL-exported before using it, or there'll be multiple instantiates and that won't work.
+Note: since factories are templates, they need to be DLL-exported before using it, or there'll be multiple instantiates and that won't work. i.e.
+```cpp
+extern template class BLADE_BASE_API Factory<IFileDevice>;
+```
+to export the instantiated template class of factory. And do remember to define it in your cpp file. i.e.
+```cpp
+template class Factory<IFileDevice>;
+```
+Note: the definition in cpp file is not needed in Windows(MSVC), as it will be DLL-exported, but for other platform/compilers, it is needed. So always do it.  
+
+Factories create objects with name. use 
+```cpp
+T* p = BLADE_FACTORY_CREATE(T, name); //or
+T* p = Factory<T>::getSingleton().createInstance(name);
+```
+to create the instance. BLADE_FACTORY_CREATE is recommended as it will record the file & line to help dump memory leaks.    
+use
+```cpp
+RegisterFactory(ImplType, BaseType);
+```
+to register your ImplType to the BaseType factory, with the name as "ImplType".   
+or use
+```cpp
+NameRegisterFactory(ImplType, BaseType, name);
+```
+to register your ImplType with a custom alternative name.  
 
 ## Interface singleton
-Interface singletons are singleton wrappers that utilize factory creation, so factory of the interface must be DLL-exported too. However DLL-export of factory can be skipped(or not linked in) if InterfaceSingelton&lt;T&gt;::getInterface() is used.   
-There're maybe more than one implementations for a interface singleton, so strictly speaking, interface singletons are not "singleton"s any more. You can consider it a "global pointer" that can point to different singleton implementations.
+Interface singletons are singleton wrappers that utilize factory creation, so factory of the interface must be DLL-exported too.  
+However DLL-export of factory can be skipped(not linked in) if InterfaceSingelton&lt;T&gt;::getInterface() is used.     
+There're maybe more than one implementations for a interface singleton, so strictly speaking, interface singletons are not "singleton"s anymore. You can consider it a "global pointer" that can point to different singleton implementations.
 use 
 ```cpp
 InterfaceSingleton<T>::interchange()
@@ -241,7 +267,7 @@ List of devices
      *nix system native file system (POSIX API).
     * BPKFileDevice  
      BPK packages.  
-    * NetworkFileDevice (not implemented)
+    * NetworkFileDevice (not implemented)  
      Used to debug app without installing the full data package, but loading them through network from PC instead.  
     
  * Input device  
