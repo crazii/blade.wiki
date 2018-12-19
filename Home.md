@@ -207,7 +207,71 @@ App-defined hot keys can be added. When a hotkey (normal key with combination wi
 
 **ISubsystem** is an abstraction in a macro level. i.e. an application(especially a game) may contains: graphics, sound, physics, AI, network, etc.  
 
+List of subsystems
+ * Window System  
+  Manages OS visual windows.
+ * UI System  
+  manages input devices, and GUI events (in game GUI not implemented yet).
+ * Graphics System  
+  Graphics/rendering related.
+ * Geometry System  
+  manages object transform hierarchy.
+ * Game System  
+  Used for client game logic.
+ * Network System (not implemented)
+ * Physics System (not implemented)
+ * Sound System (not implemented)
+ * AI System (not implemented)
+ 
 **IDevice** is an abstraction for platform related APIs, i.e. disk I/O, Rendering, Sound, etc. It is not a map to physical hardware.  
+
+List of devices
+ * Window device  
+  wrapper for OS dependent visual windows. implementations:
+    * Win32WindowDevice  
+    * QtWindowDevice  
+     Used in editor only. Will auto override/replace default window device in editor mode.  
+    * AndroidWindowDevice  
+    * iOSWindowDevice (not implemented)
+ * File devcie  
+    Abstraction of media/transfers. implementations:
+    * WindowsFileDevice  
+     Windows native file system.
+    * UnixFileDevice  
+     *nix system native file system (POSIX API).
+    * BPKFileDevice  
+     BPK packages.  
+    * NetworkFileDevice (not implemented)
+     Used to debug app without installing the full data package, but loading them through network from PC instead.  
+    
+ * Input device  
+  Abstraction for user inputs. implementations:  
+    * Win32KeyboardDevice  
+      uses Window messages to handle keyboard input.
+    * Win32MouseDevice  
+      uses Windows messages to handle mouse input.
+    * DInput8KeyboardDevice  
+      uses DirectInput8 to handle keyboard input.
+    * DInput8MouseDevice  
+      uses DirectInput8 to handle mouse input.
+    * QtKeyboardDevice  
+      uses Qt to handle keyboard input. used in editor (UI featured with Qt) only.
+    * QtMouseDevice  
+      uses Qt to handle moue input. used in editor only.
+    * AndroidTouchDevice  
+      android touch screen handling.
+    * iOSTouchDevice (not implemented)
+ * Render device  
+    Rendering API abstraction. impelemtations:  
+    * D3D9RenderDevice  
+      Direct3D9 rendering.
+    * GLES3RenderDevice  
+      OpengGL ES 3.0 rendering API.
+    * VulkanRenderDevice (not implemented)  
+    * MetalRenderDevice (not implemented)  
+  * Network device (not implemented)
+  * Sound device (not implemented)  
+  * Physics device (not implemented)  
 
 A subsystem have one device or multiple, or none, based on implementation. Device implementations can use a 3rd party SDK, i.e. physics device using havok/newton/physx, a sound device using fmod, etc.  
 
