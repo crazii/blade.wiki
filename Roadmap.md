@@ -21,11 +21,13 @@ Done. (To be improved).
 Done. (To be improved).  
 
 # Milestone 3: Scene & Effects #
+ * Deferred shading pipeline
  * Paging system for streaming. (done)
  * Terrain & editing (done in Milestone 1, need high-quality variation with Tri-planar-mapping and custom atlas layout)
  * Object placement in scene. (done)
  * Tree brush for massive placement. (done)
  * CSM shadow map (done. need optimization, i.e. shader codes, SM buffer caching etc.)
+ * Simple SkySphere, and Skybox cubemap (done)
  * Post Effects
     * HBAO (done)
     * HDR (done)
@@ -43,6 +45,8 @@ Done. (To be improved).
  * Hierarchy panel to select objects 
  * Vertex color Painting
  * Per-instance(scene object) data serialization. (i.e. vertex color, material instance parameter)
+ * Material property can be configured from propery grid
+ * Shader dynamic switches, i.e. enable/disable CSM at runtime
  * Debug view: Gbuffer/PostFX debug etc.
  * Complete multi-selection
  * Editable world: add simple presets with skybox etc.
